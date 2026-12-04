@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import type { Task } from '@shared/types/board';
+import type { ReactNode } from "react";
+import type { Task } from "@shared/types/board";
 
 interface CardItemProps {
   children: ReactNode;
@@ -23,6 +23,8 @@ export default function CardItem({
 }: CardItemProps) {
   return (
     <li className="task-card" style={{ backgroundColor: card.color }}>
+      <input type="checkbox" className="task-card__checkbox" />
+
       {children}
 
       <div className="task-card__footer">
