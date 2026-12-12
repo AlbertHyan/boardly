@@ -6,7 +6,7 @@ import { useDebounce } from '@shared/hooks/useDebounce';
 import type { DragEvent } from 'react';
 import type { BoardsStateProps } from '@shared/types/board';
 
-import { motion, type Variants } from "motion/react";
+import { AnimatePresence, motion, type Variants } from "motion/react";
 
 
 const gridVariants: Variants = {
@@ -33,15 +33,17 @@ const cardVariants: Variants = {
 
 
 export default function Boards({ boards, setBoards }: BoardsStateProps) {
-  // Modal useStates
   const [editIndex, setEditIndex] = useState<number | null>(null);
 
   const [newTitle, setNewTitle] = useState("");
   const [newColor, setNewColor] = useState("");
 
   const [searchTerm, setSearchTerm] = useState("");
-
+  
   const debouncedSearch = useDebounce(searchTerm, 400);
+  const isSearchActive = debouncedSearch.trim().length > 0;
+
+  const isTitleValid = newTitle.trim().length > 0;
 
   const boardsList = boards
     .map((board, originalIndex) => ({ board, originalIndex }))
@@ -49,7 +51,6 @@ export default function Boards({ boards, setBoards }: BoardsStateProps) {
       board.title.toLowerCase().includes(debouncedSearch.toLowerCase())
     );
 
-  // document.title = `Boards [ ${boards.length} ] | Boardly`;
   useEffect(() => {
     document.title = `Boards [ ${boards.length} ] | Boardly`;
   }, [boards.length]);
@@ -69,18 +70,11 @@ export default function Boards({ boards, setBoards }: BoardsStateProps) {
   }
 
   function getRandomBoardColor(): string {
-    // Prototype - hsl(88, 84, 44);
     const randomNumber = Math.floor(Math.random() * 359);
     return hslToHex(randomNumber, 84, 44);
   }
 
   function handleAddBoard(): void {
-    // const newBoard = {
-    //   title: `Board ${boards.length + 1}`,
-    //   color: getRandomBoardColor(),  // color default by #76ce12
-    //   todos: []
-    // }
-
     const newBoard = createBoard(
       `Board ${boards.length + 1}`,
       getRandomBoardColor()
@@ -100,18 +94,21 @@ export default function Boards({ boards, setBoards }: BoardsStateProps) {
   }
 
   function handleSaveEdit(index: number): void {
-    if (newTitle && newTitle.length <= 42) {
-      setBoards(prevBoards =>
-        prevBoards.map((board, i) => i === index
-          ? { ...board, title: newTitle, color: newColor }
-          : board
-        )
-      );
+    const trimmedTitle = newTitle.trim().replace(/\s+/g, " ");
 
-      setEditIndex(null);
-    } else {
+    if (!trimmedTitle || trimmedTitle.length > 42) {
       alert("Title must be 42 characters or less.");
+      return;
     }
+
+    setBoards(prevBoards =>
+      prevBoards.map((board, i) => i === index
+        ? { ...board, title: trimmedTitle, color: newColor }
+        : board
+      )
+    );
+
+    setEditIndex(null);
   }
 
   function handleCloseModal(): void {
@@ -127,25 +124,28 @@ export default function Boards({ boards, setBoards }: BoardsStateProps) {
 
   /*======== DRAG AND DROP ========*/
   const [draggedBoardIndex, setDraggedBoardIndex] = useState<number | null>(null);
-  const [isDragging, setIsDragging] = useState<boolean>(false);  // state for .dragging class
+  const [isDragging, setIsDragging] = useState<boolean>(false);
 
   const handleDragStart = (index: number): void => {
+    if (isSearchActive) return;
     setDraggedBoardIndex(index);
-    setIsDragging(true); // Начало перетаскивания
+    setIsDragging(true);
   };
 
   const handleDragEnd = (): void => {
-    setIsDragging(false); // Завершение перетаскивания 
+    setIsDragging(false);
+    setDraggedBoardIndex(null);
   };
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>): void => {
-    e.preventDefault(); // позволяет перемещать элементы над другими
+    if (isSearchActive) return;
+    e.preventDefault();
   };
 
   const handleDrop = (index: number): void => {
+    if (isSearchActive) return;
     if (draggedBoardIndex === null || draggedBoardIndex === index) return;
 
-    // Создаем новый порядок карточек после перетаскивания
     const updatedBoards = [...boards];
     const draggedBoard = updatedBoards.splice(draggedBoardIndex, 1)[0];
 
@@ -154,8 +154,8 @@ export default function Boards({ boards, setBoards }: BoardsStateProps) {
     updatedBoards.splice(index, 0, draggedBoard);
 
     setBoards(updatedBoards);
-    setDraggedBoardIndex(null); // сброс индекса после перетаскивания
-    setIsDragging(false); // Сброс состояния после перетаскивания
+    setDraggedBoardIndex(null);
+    setIsDragging(false);
   };
 
   return (
@@ -178,95 +178,156 @@ export default function Boards({ boards, setBoards }: BoardsStateProps) {
           </div>
         </div>
 
-        <motion.div 
-          className="boards-grid"
-          variants={gridVariants}
-          initial="hidden"
-          animate="visible"
-        >
-          {boardsList.map(({ board, originalIndex }) => (
-            <motion.div className={`board-card ${isDragging && draggedBoardIndex === originalIndex ? "dragging" : ""}`}
-              key={board.id}
-              style={{ backgroundColor: board.color || "#76ce12" }}
-              draggable="true"
-              onDragStart={() => handleDragStart(originalIndex)}
-              onDragOver={handleDragOver}
-              onDrop={() => handleDrop(originalIndex)}
-              onDragEnd={handleDragEnd}
-              variants={cardVariants}
-            >
-              <Link to={`/boards/${board.id}`} className="board-card__link" draggable={false}>
-                <h3 className="board-card__title font-medium">
-                  {board.title || "No Title"}
-                </h3>
-              </Link>
 
-              <button type="button" aria-label="Edit board" className="board-card__action--edit"
-                onClick={() => { handleEditBoard(originalIndex) }}>
-                <i className="fa-solid fa-pen-to-square"></i>
-              </button>
-
-              <button type="button" aria-label="Delete board" className="board-card__action--delete"
-                onClick={() => { handleDeleteBoard(originalIndex) }}>
-                <i className="fa-regular fa-trash-can"></i>
-              </button>
-            </motion.div>
-          ))}
-
+        {boardsList.length === 0 ? (
           <motion.div 
-            className="board-card board-card--add"
-            onClick={() => { handleAddBoard() }}
-            variants={cardVariants}
+            key={isSearchActive ? "empty-search" : "empty-boards"}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className="flex flex-col items-center justify-center gap-3 py-12 mb-8 bg-gray-300 rounded-lg text-center"
           >
-            <i className="fa-solid fa-plus"></i>
+            {isSearchActive ? (
+              <>
+                <p className="text-gray-600">
+                  No results found for "{debouncedSearch}".
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm("")}
+                  className="px-4 py-2 rounded-lg bg-[#E3E9F2] font-medium cursor-pointer transition-colors hover:bg-gray-100"
+                >
+                  Clear search
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="text-gray-600">You don't have any boards yet.</p>
+                <button
+                  type="button"
+                  onClick={handleAddBoard}
+                  className="px-4 py-2 rounded-lg bg-[#76ce12] text-white font-medium cursor-pointer transition-colors hover:bg-green-400"
+                >
+                  Create board
+                </button>
+              </>
+            )}
           </motion.div>
-        </motion.div>
+        ) : (
+          <motion.div 
+            className="boards-grid"
+            variants={gridVariants}
+            initial="hidden"
+            animate="visible"
+          >
+            {boardsList.map(({ board, originalIndex }) => (
+              <motion.div 
+                key={board.id}
+                className={`board-card ${!isSearchActive && isDragging && draggedBoardIndex === originalIndex ? "dragging scale-90 opacity-50!" : ""}`}
+                style={{ backgroundColor: board.color || "#76ce12" }}
+                draggable={!isSearchActive}
+                onDragStart={() => handleDragStart(originalIndex)}
+                onDragOver={handleDragOver}
+                onDrop={() => handleDrop(originalIndex)}
+                onDragEnd={handleDragEnd}
+                variants={cardVariants}
+              >
+                <Link to={`/boards/${board.id}`} className="board-card__link" draggable={false}>
+                  <h3 className="board-card__title font-medium">
+                    {board.title || "No Title"}
+                  </h3>
+                </Link>
 
+                <button type="button" aria-label="Edit board" className="board-card__action--edit"
+                  onClick={() => { handleEditBoard(originalIndex) }}>
+                  <i className="fa-solid fa-pen-to-square"></i>
+                </button>
 
-        {editIndex !== null && (
-          <div className="modal-backdrop">
-            <div className="board-edit-modal">
-              <div className="board-edit-modal__row">
-                <input
-                  id="board-edit-modal-color-input"
-                  className="board-edit-modal__color-input"
-                  type="color"
-                  value={newColor}
-                  onChange={(e) => setNewColor(e.target.value)}
-                />
-                <button className="close-modal-button bg-gray-200" onClick={handleCloseModal}>
-                  <i className="fa-solid fa-xmark"></i>
+                <button type="button" aria-label="Delete board" className="board-card__action--delete"
+                  onClick={() => { handleDeleteBoard(originalIndex) }}>
+                  <i className="fa-regular fa-trash-can"></i>
                 </button>
-              </div>
-              <input
-                id="board-edit-modal-title-input"
-                className="board-edit-modal__title-input px-4 py-2 bg-[#E3E9F2] w-full"
-                maxLength={42}
-                type="text"
-                value={newTitle}
-                onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="Enter new title"
-              />
-              <div className="board-edit-modal__row font-medium">
-                <span
-                  style={newTitle.length >= 42
-                    ? { color: "red" }
-                    : { color: "#1f2023" }}
-                >
-                  {newTitle.length}/42
-                </span>
-                <button className="board-edit-modal__save-button bg-gray-200"
-                  onClick={() => handleSaveEdit(editIndex)}
-                  style={newTitle
-                    ? { pointerEvents: 'initial', opacity: 1 }
-                    : { pointerEvents: 'none', opacity: .5 }}
-                >
-                  Save
-                </button>
-              </div>
-            </div>
-          </div>
+              </motion.div>
+            ))}
+
+            {!isSearchActive && (
+              <motion.div 
+                className="board-card board-card--add"
+                onClick={() => { handleAddBoard() }}
+                variants={cardVariants}
+              >
+                <i className="fa-solid fa-plus"></i>
+              </motion.div>
+            )}
+          </motion.div>
         )}
+
+        <AnimatePresence>
+          {editIndex !== null && (
+            <motion.div 
+              key="board-edit-modal-backdrop"
+              className="modal-backdrop" 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+            >
+              <motion.div 
+                key="board-edit-modal-card"
+                className="board-edit-modal" 
+                initial={{ opacity: 0, scale: 0.96, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 8 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+              >
+                <div className="board-edit-modal__row">
+                  <input
+                    id="board-edit-modal-color-input"
+                    className="board-edit-modal__color-input"
+                    type="color"
+                    value={newColor}
+                    onChange={(e) => setNewColor(e.target.value)}
+                  />
+                  <button type="button" className="close-modal-button bg-gray-200" onClick={handleCloseModal}>
+                    <i className="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+                <input
+                  id="board-edit-modal-title-input"
+                  className="board-edit-modal__title-input px-4 py-2 bg-[#E3E9F2] w-full"
+                  maxLength={42}
+                  type="text"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder="Enter new title"
+                />
+                <div className="board-edit-modal__row font-medium">
+                  <span
+                    style={newTitle.length >= 42
+                      ? { color: "red" }
+                      : { color: "#1f2023" }}
+                  >
+                    {newTitle.length}/42
+                  </span>
+                  <button 
+                    type="button" 
+                    disabled={!isTitleValid}
+                    className="board-edit-modal__save-button bg-gray-200"
+                    onClick={() => {
+                      if (!isTitleValid) return;
+                      handleSaveEdit(editIndex);
+                    }}
+                    style={isTitleValid
+                      ? { pointerEvents: 'initial', opacity: 1 }
+                      : { pointerEvents: 'none', opacity: .5 }}
+                  >
+                    Save
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
       </div>
     </section>
