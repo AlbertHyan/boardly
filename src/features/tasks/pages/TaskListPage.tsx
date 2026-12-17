@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
-import { useNavigate } from 'react-router';
+import { useEffect, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import { useNavigate } from "react-router";
 
-import type { Board, Task, TaskListItem } from '@shared/types/board';
+import type { Board, Task, TaskListItem } from "@shared/types/board";
 
-import CardComposer from '@features/tasks/components/CardComposer';
-import CardList from '@features/tasks/components/CardList.tsx';
-import { motion } from 'motion/react';
-// import BoardTitleInput from '@shared/components/BoardTitleInput';
+import CardComposer from "@features/tasks/components/CardComposer";
+import CardList from "@features/tasks/components/CardList.tsx";
+import { motion } from "motion/react";
 
 
 interface TaskListPageProps {
@@ -25,7 +24,6 @@ export default function TaskListPage({
   const navigate = useNavigate();
 
   const [cardValue, setCardValue] = useState("");
-  const [textareaHeight, setTextareaHeight] = useState("auto");
 
   const cards = taskList.tasks;
 
@@ -101,7 +99,7 @@ export default function TaskListPage({
     return [
       String(date.getDate()).padStart(2, "0"),
       String(date.getMonth() + 1).padStart(2, "0"),
-      date.getFullYear(),
+      String(date.getFullYear()).slice(-2),
     ].join(".");
   }
 
@@ -120,7 +118,6 @@ export default function TaskListPage({
     updateTasks((previous) => [...previous, newCard]);
 
     setCardValue("");
-    setTextareaHeight("auto");
   }
 
   function moveCard(index: number, direction: number) {
@@ -160,44 +157,47 @@ export default function TaskListPage({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
     >
-      <div className="board-page__toolbar">
+      <div 
+        className="flex flex-wrap items-center gap-4"
+      >
         <button
           type="button"
-          className="button--back font-medium"
+          className="button--back shrink-0"
           onClick={() => navigate(`/boards/${board.id}`)}
         >
           <i className="fa-solid fa-arrow-left" aria-hidden="true" />
-          <span className="font-meidum">Back to project</span>
+          <span className="font-medium">Back to board</span>
         </button>
 
-        <h2 className="board-page__toolbar-title font-press-start">
-          {cards.length} Tasks
-        </h2>
+        <input
+          type="text"
+          maxLength={42}
+          value={taskList.title}
+          onChange={(event) => updateTitle(event.target.value)}
+          aria-label="Task list title"
+          placeholder="Task list title"
+          className="
+            min-w-0 flex-1 h-12.5 rounded-2xl border border-white/18 bg-black/5 
+            px-5 py-4 text-center font-shantell font-medium 
+            text-[clamp(var(--small-font-size),4vw,1.2rem)] 
+            transition-colors duration-700
+          "
+        />
       </div>
 
-      <input
-        className="board-title-input input-style font-medium"
-        type="text"
-        maxLength={42}
-        value={taskList.title}
-        onChange={(event) => updateTitle(event.target.value)}
-        aria-label="Task list title"
-      />
 
       <CardComposer
         cardValue={cardValue}
         setCardValue={setCardValue}
-        textareaHeight={textareaHeight}
-        setTextareaHeight={setTextareaHeight}
         handleAddCard={handleAddCard}
         getRandomColor={getRandomColor}
       />
 
       <div className="rounded-xl bg-black/5 p-4">
-        <div className="mb-4 px-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
-          <span>Tasks: {cards.length}</span>
-          <span>Completed: 0</span>
-          <span>Fast: 0</span>
+        <div className="mb-4 px-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+          <span className="bg-black/5 p-2 rounded-lg">Tasks: {cards.length}</span>
+          <span className="bg-black/5 p-2 rounded-lg">Completed: 0</span>
+          <span className="bg-black/5 p-2 rounded-lg">Fast: 0</span>
         </div>
 
         <CardList
