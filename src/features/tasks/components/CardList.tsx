@@ -29,7 +29,7 @@ export default function CardList({
             handleEditCard={handleEditCard}
             handleDeleteCard={handleDeleteCard}
           >
-            <p className="task-card__text">{card.text}</p>
+            {card.text}
           </CardItem>
         );
       })}
