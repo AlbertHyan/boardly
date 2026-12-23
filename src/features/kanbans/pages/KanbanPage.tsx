@@ -1,3 +1,4 @@
+import { useDebounce } from "@shared/hooks/useDebounce";
 import { useEffect, useState } from "react";
 
 
@@ -10,7 +11,15 @@ export default function KanbanPage() {
 
   const [searchTerm, setSearchTerm] = useState("");
 
+  const debouncedSearch = useDebounce(searchTerm, 400);
+  const isSearchActive = debouncedSearch.trim().length > 0;
+
+  const isTitleValid = newTitle.trim().length > 0;
+
   const kanbans = [];
+  useEffect(() => {
+    document.title = `Kanbans [ ${kanbans.length} ] | Boardly`;
+  }, [kanbans.length]);
 
   return (
     <main>
