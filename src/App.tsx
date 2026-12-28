@@ -3,14 +3,21 @@ import { Navigate, Routes, Route, useParams } from 'react-router';
 
 import HomePage from '@pages/HomePage';
 import NotFoundPage from '@pages/NotFoundPage';
+
 import Header from '@shared/components/Header.tsx';
+
 import Boards from '@features/boards/components/Boards.tsx';
-import RecentCards from '@features/tasks/components/RecentCards';
 import BoardPage from '@features/boards/pages/BoardPage';
+
+import RecentCards from '@features/tasks/components/RecentCards';
+
 import DocumentRoute from '@features/documents/pages/DocumentRoute.tsx';
+
+import KanbansPage from '@features/kanbans/pages/KanbansPage';
 
 import { loadBoards, saveBoards } from '@shared/lib/boards';
 import type { Board, BoardsStateProps } from '@shared/types/board';
+
 import { DEFAULT_BOARDS } from '@shared/lib/defaultBoards';
 
 
@@ -108,6 +115,8 @@ export default function App() {
       <Header />
 
       <Routes>
+
+        {/* Home */}
         <Route
           path="/"
           element={<Navigate to="/boards" replace />}
@@ -118,6 +127,7 @@ export default function App() {
           element={<HomePage />}
         />
 
+        {/* Boards overview */}
         <Route
           path="/boards"
           element={
@@ -141,6 +151,7 @@ export default function App() {
           }
         />
 
+        {/* Single Board / Project */}
         <Route
           path="/boards/:boardId"
           element={
@@ -151,6 +162,29 @@ export default function App() {
           }
         />
 
+        {/* All Kanbans */}
+        <Route
+          path="/kanbans"
+          element={
+            <KanbansPage
+              boards={boards}
+              setBoards={setBoards}
+            />
+          }
+        />
+
+        {/* Kanbans belonging to a specific Board */}
+        <Route
+          path="/boards/:boardId/kanbans"
+          element={
+            <KanbansPage
+              boards={boards}
+              setBoards={setBoards}
+            />
+          }
+        />
+
+        {/* Documents */}
         <Route
           path="/boards/:boardId/items/:itemId"
           element={
@@ -161,7 +195,12 @@ export default function App() {
           }
         />
 
-        <Route path="*" element={<NotFoundPage />} />
+        {/* 404 */}
+        <Route 
+          path="*" 
+          element={<NotFoundPage />} 
+        />
+        
       </Routes>
     </>
   );
