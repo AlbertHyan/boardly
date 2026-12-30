@@ -15,31 +15,6 @@ export interface KanbanColumn {
   position: number;
 }
 
-/*
-For example:
-
-const DEFAULT_COLUMNS: KanbanColumn[] = [
-  {
-    id: "todo",
-    title: "To Do",
-    color: "#94a3b8",
-    position: 0,
-  },
-  {
-    id: "in-progress",
-    title: "In Progress",
-    color: "#3b82f6",
-    position: 1,
-  },
-  {
-    id: "done",
-    title: "Done",
-    color: "#22c55e",
-    position: 2,
-  },
-];
-*/
-
 export type KanbanCard =
   | {
     id: string;
